@@ -48,25 +48,26 @@ class Application(tkinter.ttk.Frame):
         self.create_widgets()
         self.master.title("Smart gallery")
         self.master.resizable(True, True)
-        self.master.geometry("460x550+200+200")
+        self.master.geometry("460x200+200+200")
+
+        self.preview_windows = []
 
     def create_widgets(self):
-        archive_frame = tkinter.ttk.LabelFrame(self, text="Open DB")
-        archive_frame.pack(fill="x", padx=10, pady=3)
+        #archive_frame = tkinter.ttk.LabelFrame(self, text="Open DB")
+        #archive_frame.pack(fill="x", padx=10, pady=3)
         # Даем колонке 0 (где лежит Entry) вес 1.
         # По умолчанию вес (weight) всех колонок равен 0, поэтому ячейки сжимаются до минимально возможного размера
-        archive_frame.columnconfigure(0, weight=1)
+        #archive_frame.columnconfigure(0, weight=1)
 
         self.archive_path_var = tkinter.StringVar()
         self.directory_path_var = tkinter.StringVar()
 
-        archive_path_entry = tkinter.ttk.Entry(archive_frame, textvariable=self.archive_path_var, width=54,
-                                               state="disabled")
-        archive_path_entry.grid(column=0, row=0, padx=(0, 10), pady=(5, 15), sticky="ew")
+        #archive_path_entry = tkinter.ttk.Entry(archive_frame, textvariable=self.archive_path_var, width=54, state="disabled")
+        #archive_path_entry.grid(column=0, row=0, padx=(0, 10), pady=(5, 15), sticky="ew")
 
-        open_btn = tkinter.ttk.Button(archive_frame, text="Open")
-        open_btn.bind("<ButtonRelease>", self.open_image_in_new_window)
-        open_btn.grid(column=1, row=0, padx=(0, 10), pady=(5, 15))
+        #open_btn = tkinter.ttk.Button(archive_frame, text="Open")
+        #open_btn.bind("<ButtonRelease>", self.open_image_in_new_window)
+        #open_btn.grid(column=1, row=0, padx=(0, 10), pady=(5, 15))
 
         output_frame = tkinter.ttk.LabelFrame(self, text="Папка с фотографиями")
         output_frame.pack(fill="x", padx=10, pady=3)
@@ -80,29 +81,29 @@ class Application(tkinter.ttk.Frame):
         select_btn.bind("<ButtonRelease>", self.select_folder)
         select_btn.grid(column=1, row=0, padx=(0, 10), pady=(5, 15))
 
-        files_frame = tkinter.ttk.LabelFrame(self, text="File List")
-        files_frame.pack(fill="both", expand=True, padx=10, pady=3)
+        #files_frame = tkinter.ttk.LabelFrame(self, text="File List")
+        #files_frame.pack(fill="both", expand=True, padx=10, pady=3)
 
-        columns = ("name", "size")
+        #columns = ("name", "size")
 
         # 1. Создаем контейнер. Первым аргументом передаем его родителя — files_frame.
-        table_container = tkinter.ttk.Frame(files_frame)
-        table_container.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        #table_container = tkinter.ttk.Frame(files_frame)
+        #table_container.pack(fill="both", expand=True, padx=10, pady=(0, 10))
 
         # 2. Создаем таблицу. Её родитель теперь — table_container.
-        self.tree = tkinter.ttk.Treeview(table_container, columns=columns, show="headings")
-        self.tree.pack(side="left", fill="both", expand=True)
+        #self.tree = tkinter.ttk.Treeview(table_container, columns=columns, show="headings")
+        #self.tree.pack(side="left", fill="both", expand=True)
 
         # 3. Создаем скроллбар. Его родитель тоже — table_container.
-        vs = tkinter.ttk.Scrollbar(table_container, orient="vertical", command=self.tree.yview)
-        vs.pack(side="right", fill="y")
+        #vs = tkinter.ttk.Scrollbar(table_container, orient="vertical", command=self.tree.yview)
+        #vs.pack(side="right", fill="y")
 
         # 4. Привязываем скроллбар к таблице
-        self.tree.configure(yscrollcommand=vs.set)
+        #self.tree.configure(yscrollcommand=vs.set)
 
         # Определяем заголовки
-        self.tree.heading("name", text="File name")
-        self.tree.heading("size", text="Unpacked size")
+        #self.tree.heading("name", text="File name")
+        #self.tree.heading("size", text="Unpacked size")
 
         progress_frame = tkinter.ttk.LabelFrame(self, text="Progress")
         progress_frame.pack(fill="x", padx=10, pady=(3, 10))
@@ -122,17 +123,26 @@ class Application(tkinter.ttk.Frame):
         close_btn["command"] = root.destroy
         close_btn.pack(side="right", padx=(0, 20), pady=15)
 
+        # Кнопка "Поиск дублей" (встанет левее кнопки Сканировать)
+        find_dupl_btn = tkinter.ttk.Button(self)
+        find_dupl_btn.bind("<ButtonRelease>", self.find_dupl)
+        find_dupl_btn["text"] = "Поиск дублей"
+        find_dupl_btn.pack(side="right", padx=(0, 10), pady=15)
+
         # Кнопка "Сканировать" (встанет левее кнопки Close)
         scan_btn = tkinter.ttk.Button(self)
         scan_btn.bind("<ButtonRelease>", self.scan)
         scan_btn["text"] = "Сканировать"
         scan_btn.pack(side="right", padx=(0, 10), pady=15)
 
-        # Кнопка "Поиск дублей" (встанет левее кнопки Сканировать)
-        find_dupl_btn = tkinter.ttk.Button(self)
-        find_dupl_btn.bind("<ButtonRelease>", self.find_dupl)
-        find_dupl_btn["text"] = "Поиск дублей"
-        find_dupl_btn.pack(side="right", padx=(0, 10), pady=15)
+
+
+    # Новый вспомогательный метод для закрытия всех окон с фото:
+    def _close_preview_windows(self):
+        for win in self.preview_windows:
+            if win.winfo_exists():  # Проверяем, не закрыл ли пользователь окно сам
+                win.destroy()
+        self.preview_windows.clear()
 
     def open_image_in_new_window(self, file_paths):
         #file_paths = filedialog.askopenfilenames(
@@ -232,6 +242,8 @@ class Application(tkinter.ttk.Frame):
         # Запоминаем прошлый размер области, чтобы не перерисовывать картинку вхолостую
         last_size = [0, 0]
 
+        self.preview_windows.append(new_window)
+
         def resize_image(event):
             # Вычитаем отступы (padx=10 с двух сторон = 20px, pady=5 сверху и снизу = 10px)
             avail_w = event.width - 20
@@ -285,7 +297,9 @@ class Application(tkinter.ttk.Frame):
                 return
             orig_img.close()
             try:
-                shutil.move(path, os.path.join(target_dir, os.path.basename(path)))
+                dest_path = os.path.join(target_dir, os.path.basename(path))
+                shutil.move(path, dest_path)
+                self._update_or_remove_moved_file(path, dest_path)  # <-- Обновляем или удаляем запись
                 win.destroy()
             except Exception as e:
                 messagebox.showerror("Ошибка", f"Не удалось переместить:\n{e}", parent=win)
@@ -295,6 +309,7 @@ class Application(tkinter.ttk.Frame):
                 orig_img.close()
                 try:
                     os.remove(path)
+                    self._remove_file_from_db(path)
                     win.destroy()
                 except Exception as e:
                     messagebox.showerror("Ошибка", f"Не удалось удалить:\n{e}", parent=win)
@@ -309,12 +324,16 @@ class Application(tkinter.ttk.Frame):
             side="left", padx=3)
         Button(btn_frame, text="Закрыть", command=new_window.destroy, font=("Arial", 8), width=8).pack(side="right")
 
-
-
-
+    def check_db_exists(self, folder_path):
+        if not folder_path or not os.path.isdir(folder_path):
+            return None
+        for filename in os.listdir(folder_path):
+            if filename.lower().endswith(".db"):
+                return filename  # Возвращаем имя найденного файла
+        return None
 
     def open_file(self, evt):
-        my_path = askopenfilename(filetypes=(('.rar', '*.rar'), ('Any', '*')), multiple=True)
+        my_path = askopenfilename(filetypes=(('.db', '*.db'), ('Any', '*')), multiple=True)
         if not my_path:
             return
         directory_path = os.path.dirname(my_path[0])
@@ -335,18 +354,12 @@ class Application(tkinter.ttk.Frame):
         if selected_dir:
             self.directory_path_var.set(os.path.normpath(selected_dir))
 
-    def check_db_exists(self, folder_path):
-        if not folder_path or not os.path.isdir(folder_path):
-            return None
-        for filename in os.listdir(folder_path):
-            if filename.lower().endswith(".db"):
-                return filename  # Возвращаем имя найденного файла
-        return None
+
 
     def _ask_db_action(self, filename):
         """Создает кастомное окно с нужными кнопками и ждет выбора пользователя"""
         dialog = Toplevel(self.master)
-        dialog.title("База данных уже существует")
+        dialog.title("База данных SmartGallery уже существует")
         dialog.resizable(False, False)
         dialog.grab_set()  # Блокируем главное окно, пока пользователь не нажмет кнопку
 
@@ -399,59 +412,234 @@ class Application(tkinter.ttk.Frame):
         # Ждем, пока окно не закроется
         self.master.wait_window(dialog)
         return user_choice.get()
-    def make_db(self, folder_path):
-        folder_path = Path(folder_path)
-        db_path = folder_path / "SG.db"
-        # Подключаемся к базе данных (если файла нет, он создастся автоматически)
-        conn = sqlite3.connect(db_path)
-        cursor = conn.cursor()
 
-        # Создаем таблицу для хранения путей и хэшей (если она еще не создана)
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS file_hashes(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            file_path TEXT UNIQUE,
-            image_hash TEXT
-        )
-        """)
-        conn.commit()
+    def _scan_and_save(self, folder_path: Path, target_db_path: Path, skip_existing: bool):
+        """Вспомогательный метод: сканирует файлы и записывает хэши с обновлением Progressbar."""
+        conn = None
+        try:
+            conn = sqlite3.connect(target_db_path)
+            cursor = conn.cursor()
 
-        # Укажите путь к вашей папке (можно относительный или абсолютный)
-        #folder_path = Path("/content")
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS file_hashes(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    file_path TEXT UNIQUE,
+                    image_hash TEXT
+                )
+            """)
+            conn.commit()
 
+            existing_paths = set()
+            if skip_existing:
+                cursor.execute("SELECT file_path FROM file_hashes")
+                existing_paths = {row[0] for row in cursor.fetchall()}
 
-        # Задаем кортеж нужных расширений (обязательно с точкой и в нижнем регистре)
-        valid_extensions = ('.jpg', '.jpeg', '.png', '.heic')
+            valid_extensions = ('.jpg', '.jpeg', '.png', '.heic')
 
-        data_to_insert = []
+            # 1. Сначала собираем список всех новых файлов, чтобы узнать точное количество
+            files_to_process = []
+            for file_path in folder_path.rglob('*'):
+                if file_path.is_file() and file_path.suffix.lower() in valid_extensions:
+                    resolved_path = str(file_path.resolve())
+                    if resolved_path not in existing_paths:
+                        files_to_process.append((file_path, resolved_path))
 
-        # Ищем все файлы и фильтруем их
-        for file_path in folder_path.rglob('*'):
-            if file_path.suffix.lower() in valid_extensions:
-                print(f"Найден нужный файл: {file_path}")
+            total_files = len(files_to_process)
+
+            # 2. Настраиваем Progressbar перед стартом
+            self.value_var_prog.set(0)
+            self.progressbar["maximum"] = max(1, total_files)
+            self.master.update_idletasks()
+
+            if total_files == 0:
+                self.value_var_prog.set(1)  # Заполняем полоску до 100%, если новых файлов нет
+                self.master.update_idletasks()
+                print("Новых файлов для добавления не найдено.")
+                messagebox.showinfo("Готово", "Новых файлов для добавления не найдено.")
+                return
+
+            data_to_insert = []
+
+            # 3. Обрабатываем файлы и двигаем ползунок на каждом шаге
+            for idx, (file_path, resolved_path) in enumerate(files_to_process, start=1):
                 try:
                     with Image.open(file_path) as img:
-                        # Считаем хэш и сразу переводим его в строку
                         h_str = str(imagehash.phash(img))
-
-                        # Сохраняем абсолютный путь (строкой) и хэш-строку
-                        data_to_insert.append((str(file_path.resolve()), h_str))
-
+                        data_to_insert.append((resolved_path, h_str))
                 except Exception as e:
-                    print(f"Ошибка при обработке файла {file_path}: {e}")
+                    print(f"Ошибка файла {file_path}: {e}")
+                    messagebox.showinfo("Ошибка",f"Ошибка файла {file_path}: {e}")
 
-        # 4. Массово записываем данные в базу данных
-        # Используем INSERT OR IGNORE, чтобы не было ошибок, если файл уже есть в базе (благодаря UNIQUE)
-        cursor.executemany("""
-        INSERT OR IGNORE INTO file_hashes (file_path, image_hash)
-        VALUES (?, ?)
-        """, data_to_insert)
+                # Обновляем значение прогрессбара и принудительно перерисовываем окно
+                self.value_var_prog.set(idx)
+                self.master.update_idletasks()
 
-        # Подтверждаем изменения и закрываем соединение
-        conn.commit()
-        conn.close()
+            # 4. Сохраняем всё в базу
+            if data_to_insert:
+                cursor.executemany("""
+                    INSERT OR IGNORE INTO file_hashes (file_path, image_hash)
+                    VALUES (?, ?)
+                """, data_to_insert)
+                conn.commit()
 
-        print(f"Успешно обработано и сохранено записей: {len(data_to_insert)}")
+            print(f"Сохранено новых записей: {len(data_to_insert)}")
+
+        finally:
+            if conn:
+                conn.close()
+
+        messagebox.showinfo("Готово", f"Сканирование завершено! \nСохранено новых записей: {len(data_to_insert)}")
+    def _scan_and_save_v1(self, folder_path: Path, target_db_path: Path, skip_existing: bool):
+        """Вспомогательный метод: сканирует файлы и записывает хэши в указанную базу."""
+        conn = None
+        try:
+            conn = sqlite3.connect(target_db_path)
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS file_hashes(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    file_path TEXT UNIQUE,
+                    image_hash TEXT
+                )
+            """)
+            conn.commit()
+
+            # Загружаем уже известные пути, если нужно пропускать старые файлы
+            existing_paths = set()
+            if skip_existing:
+                cursor.execute("SELECT file_path FROM file_hashes")
+                existing_paths = {row[0] for row in cursor.fetchall()}
+
+            valid_extensions = ('.jpg', '.jpeg', '.png', '.heic')
+            data_to_insert = []
+
+            for file_path in folder_path.rglob('*'):
+                if file_path.is_file() and file_path.suffix.lower() in valid_extensions:
+                    resolved_path = str(file_path.resolve())
+
+                    if resolved_path in existing_paths:
+                        continue
+
+                    print(f"Обработка: {file_path.name}")
+                    try:
+                        with Image.open(file_path) as img:
+                            h_str = str(imagehash.phash(img))
+                            data_to_insert.append((resolved_path, h_str))
+                    except Exception as e:
+                        print(f"Ошибка файла {file_path}: {e}")
+
+            if data_to_insert:
+                cursor.executemany("""
+                    INSERT OR IGNORE INTO file_hashes (file_path, image_hash)
+                    VALUES (?, ?)
+                """, data_to_insert)
+                conn.commit()
+
+            print(f"Сохранено новых записей: {len(data_to_insert)}")
+
+        finally:
+            # Гарантированно закрываем соединение с базой, даже если внутри произошла ошибка
+            if conn:
+                conn.close()
+
+    def create_new_db(self, folder_path):
+        """1. Создает новую базу данных или дополняет существующую только новыми файлами."""
+        folder_path = Path(folder_path)
+        db_path = folder_path / "SmartGallery.db"
+
+        # skip_existing=True пропустит старые файлы при дополнении (а для пустой базы просто соберет все)
+        self._scan_and_save(folder_path, target_db_path=db_path, skip_existing=True)
+
+    def overwrite_db(self, folder_path):
+        """2. Безопасно перезаписывает базу данных с нуля через временный файл."""
+        folder_path = Path(folder_path)
+        db_path = folder_path / "SmartGallery.db"
+        temp_db_path = folder_path / "SmartGallery.db.tmp"
+
+        # Удаляем старый временный файл, если он остался от прошлого сбоя
+        if temp_db_path.exists():
+            temp_db_path.unlink()
+
+        try:
+            # Пишем всё с нуля во временный файл (skip_existing=False)
+            self._scan_and_save(folder_path, target_db_path=temp_db_path, skip_existing=False)
+
+            # Если сканирование прошло без ошибок — заменяем старую базу новой
+            os.replace(temp_db_path, db_path)
+            print("База данных успешно перезаписана.")
+
+        except Exception as e:
+            # Если произошел сбой — удаляем недоделанный временный файл, оригинал не тронут
+            if temp_db_path.exists():
+                temp_db_path.unlink()
+            print(f"Ошибка при перезаписи базы: {e}")
+
+    def _update_or_remove_moved_file(self, old_path, new_path):
+        """Обновляет путь в БД, если файл остался внутри рабочей папки, иначе удаляет запись"""
+        folder_path = self.directory_path_var.get()
+        if not folder_path:
+            return
+
+        db_name = self.check_db_exists(folder_path)
+        if not db_name:
+            return
+
+        root_dir = Path(folder_path).resolve()
+        old_resolved = Path(old_path).resolve()
+        new_resolved = Path(new_path).resolve()
+        db_path = root_dir / db_name
+
+        # Проверяем, лежит ли новый путь внутри выбранной папки с фотографиями
+        is_inside = new_resolved.is_relative_to(root_dir)
+
+        conn = None
+        try:
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+
+            if is_inside:
+                # Обновляем путь, сохраняя уже посчитанный хэш
+                cursor.execute(
+                    "UPDATE file_hashes SET file_path = ? WHERE file_path = ?",
+                    (str(new_resolved), str(old_resolved))
+                )
+            else:
+                # Если унесли за пределы папки галереи — удаляем из базы
+                cursor.execute(
+                    "DELETE FROM file_hashes WHERE file_path = ?",
+                    (str(old_resolved),)
+                )
+            conn.commit()
+        except Exception as e:
+            print(f"Ошибка при обновлении пути в БД: {e}")
+        finally:
+            if conn:
+                conn.close()
+    def _remove_file_from_db(self, file_path):
+        """Удаляет запись о файле из базы данных SmartGallery.db"""
+        folder_path = self.directory_path_var.get()
+        if not folder_path:
+            return
+
+        db_name = self.check_db_exists(folder_path)
+        if not db_name:
+            return
+
+        db_path = Path(folder_path) / db_name
+        resolved_path = str(Path(file_path).resolve())
+
+        conn = None
+        try:
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM file_hashes WHERE file_path = ?", (resolved_path,))
+            conn.commit()
+        except Exception as e:
+            print(f"Ошибка при удалении записи из БД: {e}")
+        finally:
+            if conn:
+                conn.close()
 
     def find_exact_duplicates(self, db_path):
         conn = sqlite3.connect(db_path)
@@ -475,33 +663,203 @@ class Application(tkinter.ttk.Frame):
         # Превращаем результат в список групп путей
         duplicates = [paths.split(' | ') for _, paths in results]
         return duplicates
+
     def scan(self, evt):
         folder_path = self.directory_path_var.get()
         if not folder_path:
             messagebox.showwarning("Внимание", "Сначала выберите папку с фотографиями!")
             return
+        if not Path(folder_path).is_dir():
+            messagebox.showwarning("Внимание", "Сначала выберите существующую папку с фотографиями!")
+            return
+        db_path = Path(folder_path) / "SmartGallery.db"
 
-        filename = self.check_db_exists(folder_path)
-
-        if filename:
-            # Вызываем наше окно с кнопками и получаем ответ
-            action = self._ask_db_action(filename)
+        if not db_path.exists():
+            self.create_new_db(folder_path)
+        else:
+            action = self._ask_db_action(db_path.name)
 
             if action == "overwrite":
-                print(f"Удаляем старую {filename} и создаем заново...")
+                self.overwrite_db(folder_path)
             elif action == "append":
-                print(f"Открываем {filename} и дописываем новые фото...")
-            else:
-                print("Сканирование отменено пользователем.")
-                return
-        else:
-            self.make_db(folder_path)
-            messagebox.showinfo("Info", "Новая база создана!")
+                self.create_new_db(folder_path)  # Тот же метод сам допишет только новые файлы
+
+
         #self.progressbar['maximum'] = len(self.tree.get_children(''))
         #for i, j in enumerate(self.tree.get_children('')):
             #path = self.tree.item(j)["values"][0]
             #print(path)
+
+    def _ask_navigation(self, idx, total):
+        """Окно навигации с кнопками Назад / Далее / Завершить"""
+        dialog = Toplevel(self.master)
+        dialog.title("Навигация по дублям")
+        dialog.resizable(False, False)
+        dialog.attributes("-topmost", True)
+
+        # Размещаем внизу по центру экрана
+        screen_w = dialog.winfo_screenwidth()
+        screen_h = dialog.winfo_screenheight()
+        win_w, win_h = 390, 110
+        x = (screen_w - win_w) // 2
+        y = screen_h - win_h - 80
+        dialog.geometry(f"{win_w}x{win_h}+{x}+{y}")
+
+        # По умолчанию (если закрыли крестиком) возвращаем "stop"
+        action = tkinter.StringVar(value="stop")
+
+        def choose(act):
+            action.set(act)
+            dialog.destroy()
+
+        is_first = (idx == 0)
+        is_last = (idx == total - 1)
+
+        Label(
+            dialog,
+            text=f"Группа дублей: {idx + 1} из {total}",
+            font=("Arial", 10, "bold"),
+            pady=12
+        ).pack()
+
+        btn_frame = Frame(dialog)
+        btn_frame.pack()
+
+        # Кнопка "← Предыдущая" (блокируется на самой первой группе)
+        prev_btn = Button(
+            btn_frame,
+            text="← Предыдущая",
+            width=14,
+            state="disabled" if is_first else "normal",
+            command=lambda: choose("prev")
+        )
+        prev_btn.pack(side="left", padx=4)
+
+        # Кнопка "Следующая →" или "Завершить"
+        next_text = "Завершить" if is_last else "Следующая →"
+        next_btn = Button(
+            btn_frame,
+            text=next_text,
+            width=14,
+            command=lambda: choose("stop" if is_last else "next")
+        )
+        next_btn.pack(side="left", padx=4)
+
+        # Кнопка "Выход" (показываем, если группа не последняя)
+        if not is_last:
+            Button(
+                btn_frame,
+                text="Выход",
+                width=8,
+                command=lambda: choose("stop")
+            ).pack(side="left", padx=4)
+
+        # Привязываем стрелки клавиатуры для удобного листания
+        if not is_first:
+            dialog.bind("<Left>", lambda e: choose("prev"))
+        dialog.bind("<Right>", lambda e: choose("stop" if is_last else "next"))
+        dialog.bind("<Return>", lambda e: choose("stop" if is_last else "next"))
+        dialog.bind("<Escape>", lambda e: choose("stop"))
+
+        dialog.focus_force()  # Сразу передаем фокус окну, чтобы работали клавиши
+        self.master.wait_window(dialog)
+        return action.get()
+
     def find_dupl(self, evt):
+        folder_path = self.directory_path_var.get()
+        if not folder_path:
+            messagebox.showwarning("Внимание", "Сначала выберите папку с фотографиями!")
+            return
+
+        file_name = self.check_db_exists(folder_path)
+        if not file_name:
+            messagebox.showwarning("Внимание", "База данных в этой папке не найдена!")
+            return
+
+        full_path = Path(folder_path) / file_name
+        arr = self.find_exact_duplicates(full_path)
+
+        if not arr:
+            messagebox.showinfo("Готово", "Дубликаты не найдены.")
+            return
+
+        idx = 0
+        total = len(arr)
+
+        while 0 <= idx < total:
+            self._close_preview_windows()
+
+            # Оставляем только те файлы группы, которые еще не были удалены/перемещены
+            existing_files = [p for p in arr[idx] if os.path.exists(p)]
+
+            if existing_files:
+                self.open_image_in_new_window(existing_files)
+                for win in self.preview_windows:
+                    win.lift()
+
+            choice = self._ask_navigation(idx, total)
+
+            if choice == "next":
+                idx += 1
+            elif choice == "prev":
+                idx = max(0, idx - 1)
+            else:  # "stop"
+                break
+
+        self._close_preview_windows()
+        self.master.lift()
+
+    def find_dupl_v2(self, evt):
+        # чтобы главное окно вообще сворачивалось в панель задач
+        # Перед циклом for добавьте: self.master.iconify()(свернуть).
+        # После цикла в самом конце добавьте: self.master.deiconify()(развернуть).
+
+        folder_path = self.directory_path_var.get()
+        if not folder_path:
+            messagebox.showwarning("Внимание", "Сначала выберите папку с фотографиями!")
+            return
+
+        file_name = self.check_db_exists(folder_path)
+        if not file_name:
+            messagebox.showwarning("Внимание", "База данных в этой папке не найдена!")
+            return
+
+        full_path = Path(folder_path) / file_name
+        arr = self.find_exact_duplicates(full_path)
+
+        if not arr:
+            messagebox.showinfo("Готово", "Дубликаты не найдены.")
+            return
+
+        # Опускаем главное окно на задний план
+        #self.master.iconify()
+
+        # Принудительно поднимаем все окна с фотографиями поверх главного окна
+        for win in self.preview_windows:
+            win.lift()
+
+        # Даем Tkinter время отрисовать окна на новых позициях
+        self.master.update()
+
+        for idx, group in enumerate(arr, start=1):
+            self._close_preview_windows()
+            self.open_image_in_new_window(group)
+
+            for win in self.preview_windows:
+                win.lift()
+
+            if not self._ask_next_group(idx, len(arr)):
+                break
+
+        self._close_preview_windows()
+        self.master.lift()
+
+        # Закрываем последние окна после завершения просмотра и возвращаем главное окно наверх
+        self._close_preview_windows()
+        #self.master.deiconify()
+        self.master.lift()
+
+    def find_dupl_v1(self, evt):
         folder_path = self.directory_path_var.get()
         if not folder_path:
             messagebox.showwarning("Внимание", "Сначала выберите папку с фотографиями!")
